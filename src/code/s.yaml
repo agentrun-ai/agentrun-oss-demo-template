@@ -32,6 +32,7 @@ resources:
         region: ${vars.region}
         PATH: >-
           /var/fc/lang/python3.12/bin:/usr/local/bin/apache-maven/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ruby/bin:/opt/bin:/code:/code/bin
+      functionName: ${vars.function_name}
       code: ./code/agentrun-frontend
       triggers:
         - triggerConfig:

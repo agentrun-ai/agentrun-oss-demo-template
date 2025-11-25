@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from agentrun.toolset import ToolSetClient
@@ -10,8 +11,8 @@ from agentrun.server import AgentRequest, AgentRunServer
 from agentrun.utils.log import logger
 
 # 请替换为您已经创建的 模型 和 沙箱 名称
-MODEL_NAME = "model-jingsu"
-SANDBOX_NAME = "code_interpreter11100"
+MODEL_NAME = os.getenv("MODEL", "<your-model-name>")
+SANDBOX_NAME = os.getenv("CODE_INTERPRETER_TEMPLATE", "<your-sandbox-name>")
 
 if MODEL_NAME.startswith("<"):
     raise ValueError("请将 MODEL_NAME 替换为您已经创建的模型名称")
