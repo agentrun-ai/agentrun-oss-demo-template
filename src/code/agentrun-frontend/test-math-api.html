@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟API响应测试</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.0.0/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+        }
+
+        .control-panel {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .render-result {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            line-height: 1.8;
+        }
+
+        .render-result h2 {
+            margin-top: 0;
+            color: #667eea;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+
+        .render-result p {
+            margin: 15px 0;
+        }
+
+        .render-result ul, .render-result ol {
+            margin: 15px 0;
+            padding-left: 30px;
+        }
+
+        .render-result li {
+            margin: 8px 0;
+        }
+
+        .katex-display {
+            margin: 1.5em 0;
+            text-align: center;
+        }
+
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.processing {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .info-box h3 {
+            margin-top: 0;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 模拟API响应测试</h1>
+
+    <div class="info-box">
+        <h3>测试说明</h3>
+        <p>这个页面模拟实际的API流式响应，测试前端渲染系统是否能正确处理：</p>
+        <ul>
+            <li>✅ 数学公式（行内和块级）</li>
+            <li>✅ LaTeX命令（\sin, \approx, \times等）</li>
+            <li>✅ 上下标和特殊符号</li>
+            <li>✅ Markdown格式（列表、段落等）</li>
+        </ul>
+    </div>
+
+    <div class="control-panel">
+        <h3>控制面板</h3>
+        <button onclick="testSimpleFormula()">测试1: 简单公式</button>
+        <button onclick="testComplexFormula()">测试2: 复杂公式</button>
+        <button onclick="testActualResponse()">测试3: 实际API响应</button>
+        <button onclick="testStreamingSimulation()">测试4: 模拟流式输出</button>
+        <button onclick="clearResults()">清除结果</button>
+        <div id="status"></div>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
+
+        // 从index.html复制的核心函数
+        function protectMathFormulas(text) {
+            const mathBlocks = [];
+            const mathInlines = [];
+            const codeBlocks = [];
+            
+            let processedText = text.replace(/```[\s\S]*?```/g, (match) => {
+                const index = codeBlocks.length;
+                codeBlocks.push(match);
+                return `CODEBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            const inlineCodes = [];
+            processedText = processedText.replace(/`[^`]+?`/g, (match) => {
+                const index = inlineCodes.length;
+                inlineCodes.push(match);
+                return `INLINECODEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            processedText = processedText.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+                const index = mathBlocks.length;
+                mathBlocks.push(formula.trim());
+                return `MATHBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            processedText = processedText.replace(/\$([^\$\n]+?)\$/g, (match, formula) => {
+                const index = mathInlines.length;
+                mathInlines.push(formula);
+                return `MATHINLINEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            processedText = processedText.replace(/INLINECODEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return inlineCodes[index];
+            });
+            
+            processedText = processedText.replace(/CODEBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return codeBlocks[index];
+            });
+            
+            return { processedText, mathBlocks, mathInlines };
+        }
+
+        function restoreMathFormulas(html, mathBlocks, mathInlines) {
+            html = html.replace(/MATHBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\[${mathBlocks[index]}\\]`;
+            });
+            
+            html = html.replace(/MATHINLINEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\(${mathInlines[index]}\\)`;
+            });
+            
+            return html;
+        }
+
+        function renderContent(text, title) {
+            const { processedText, mathBlocks, mathInlines } = protectMathFormulas(text);
+            let html = marked.parse(processedText);
+            html = restoreMathFormulas(html, mathBlocks, mathInlines);
+            
+            const container = document.createElement('div');
+            container.className = 'render-result';
+            container.innerHTML = `<h2>${title}</h2>` + html;
+            
+            document.getElementById('results').appendChild(container);
+            
+            if (window.renderMathInElement) {
+                renderMathInElement(container, {
+                    delimiters: [
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+            
+            showStatus('渲染完成！', 'success');
+        }
+
+        function showStatus(message, type = 'processing') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.textContent = '';
+                    statusDiv.className = 'status';
+                }, 2000);
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            showStatus('已清除', 'success');
+        }
+
+        // 测试用例
+        function testSimpleFormula() {
+            showStatus('正在渲染简单公式...');
+            const content = `这是一个简单的测试：
+
+行内公式：$ E = mc^2 $ 是著名的质能方程。
+
+块级公式：
+
+$$
+a^2 + b^2 = c^2
+$$
+
+这是勾股定理。`;
+            
+            setTimeout(() => renderContent(content, '测试1: 简单公式'), 100);
+        }
+
+        function testComplexFormula() {
+            showStatus('正在渲染复杂公式...');
+            const content = `复杂的数学表达式：
+
+1. 三角函数：$ \\sin(x) + \\cos(x) = \\sqrt{2} \\sin(x + \\frac{\\pi}{4}) $
+
+2. 积分：
+$$
+\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}
+$$
+
+3. 矩阵：
+$$
+\\begin{pmatrix}
+a & b \\\\
+c & d
+\\end{pmatrix}
+$$
+
+4. 希腊字母：$ \\alpha, \\beta, \\gamma, \\Delta, \\Omega $
+
+5. 上下标：$ x_1^2 + x_2^2 + \\cdots + x_n^2 $`;
+            
+            setTimeout(() => renderContent(content, '测试2: 复杂公式'), 100);
+        }
+
+        function testActualResponse() {
+            showStatus('正在渲染实际API响应...');
+            const content = `通过数值计算，我们找到了函数 $ y = \\sin x + x $ 和 $ y = x^2 $ 的交点。这些交点对应于方程：
+
+$$
+\\sin x + x = x^2
+$$
+
+的解。经过计算，得到两个交点的横坐标近似为：
+
+1. $ x_1 \\approx 3.56 \\times 10^{-19} $（几乎为 0）
+2. $ x_2 \\approx 1.6175 $
+
+对应的纵坐标可以通过代入任一函数计算：
+
+- 对于 $ x_1 \\approx 0 $:
+  $$
+  y_1 = \\sin(0) + 0 = 0
+  $$
+
+- 对于 $ x_2 \\approx 1.6175 $:
+  $$
+  y_2 = (1.6175)^2 \\approx 2.617
+  $$
+
+因此，两个交点近似为：
+1. $ (0, 0) $
+2. $ (1.6175, 2.617) $`;
+            
+            setTimeout(() => renderContent(content, '测试3: 实际API响应'), 100);
+        }
+
+        function testStreamingSimulation() {
+            showStatus('正在模拟流式输出...');
+            
+            const fullContent = `这是一个流式输出的模拟测试。
+
+函数 $ f(x) = x^2 + 2x + 1 $ 可以分解为：
+
+$$
+f(x) = (x + 1)^2
+$$
+
+这说明函数有一个重根 $ x = -1 $。`;
+            
+            const container = document.createElement('div');
+            container.className = 'render-result';
+            container.innerHTML = `<h2>测试4: 模拟流式输出</h2><p style="color: #666; font-family: monospace;">正在接收数据...</p>`;
+            document.getElementById('results').appendChild(container);
+            
+            let currentText = '';
+            let index = 0;
+            const chunkSize = 10;
+            
+            const interval = setInterval(() => {
+                currentText += fullContent.slice(index, index + chunkSize);
+                index += chunkSize;
+                
+                if (index < fullContent.length) {
+                    container.innerHTML = `<h2>测试4: 模拟流式输出</h2><pre style="white-space: pre-wrap; color: #666;">${currentText}_</pre>`;
+                } else {
+                    clearInterval(interval);
+                    
+                    // 流式完成，进行最终渲染
+                    const { processedText, mathBlocks, mathInlines } = protectMathFormulas(fullContent);
+                    let html = marked.parse(processedText);
+                    html = restoreMathFormulas(html, mathBlocks, mathInlines);
+                    
+                    container.innerHTML = `<h2>测试4: 模拟流式输出</h2>` + html;
+                    
+                    if (window.renderMathInElement) {
+                        renderMathInElement(container, {
+                            delimiters: [
+                                {left: '\\[', right: '\\]', display: true},
+                                {left: '\\(', right: '\\)', display: false},
+                            ],
+                            throwOnError: false
+                        });
+                    }
+                    
+                    showStatus('流式渲染完成！', 'success');
+                }
+            }, 50);
+        }
+
+        // 页面加载时显示欢迎信息
+        window.addEventListener('load', () => {
+            showStatus('准备就绪，请选择测试', 'success');
+        });
+    </script>
+</body>
+</html>
+

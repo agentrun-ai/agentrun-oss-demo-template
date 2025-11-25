@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数学公式渲染测试</title>
+    
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .test-case {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .test-case h3 {
+            color: #764ba2;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .test-case .description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        
+        .test-case .formula {
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+        
+        .katex {
+            font-size: 1.15em;
+        }
+        
+        .katex-display {
+            margin: 1.5em 0;
+            padding: 0.5em 0;
+            overflow-x: auto;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 40px;
+        }
+        
+        .back-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 18px;
+            padding: 10px 30px;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+        
+        .back-link a:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔢 数学公式渲染测试</h1>
+    <p class="subtitle">测试KaTeX数学公式渲染功能</p>
+    
+    <div class="test-case">
+        <h3>1. 行内公式</h3>
+        <div class="description">在文本中嵌入数学公式</div>
+        <div class="formula">
+            这是一个简单的二次方程 $x^2 + 2x + 1 = 0$，它的解是 $x = -1$。
+        </div>
+        <div class="formula">
+            圆的面积公式为 $A = \pi r^2$，周长公式为 $C = 2\pi r$。
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>2. 块级公式（分数和根式）</h3>
+        <div class="description">独立显示的数学公式</div>
+        <div class="formula">
+            二次方程的求根公式：
+            $$
+            x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>3. 导数和极限</h3>
+        <div class="description">微积分相关公式</div>
+        <div class="formula">
+            导数定义：
+            $$
+            f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}
+            $$
+        </div>
+        <div class="formula">
+            函数 $y = 2x^2 + 3x$ 的导数为 $\frac{dy}{dx} = 4x + 3$。
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>4. 积分</h3>
+        <div class="description">积分符号和公式</div>
+        <div class="formula">
+            定积分：
+            $$
+            \int_{a}^{b} f(x) \, dx
+            $$
+        </div>
+        <div class="formula">
+            常见积分：
+            $$
+            \int_{0}^{\pi} \sin(x) \, dx = 2
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>5. 求和与连乘</h3>
+        <div class="description">Σ和Π符号</div>
+        <div class="formula">
+            求和公式：
+            $$
+            \sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+            $$
+        </div>
+        <div class="formula">
+            阶乘定义：
+            $$
+            n! = \prod_{i=1}^{n} i
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>6. 希腊字母</h3>
+        <div class="description">常用希腊字母</div>
+        <div class="formula">
+            小写：$\alpha, \beta, \gamma, \delta, \epsilon, \theta, \lambda, \mu, \pi, \sigma, \phi, \omega$
+        </div>
+        <div class="formula">
+            大写：$\Gamma, \Delta, \Theta, \Lambda, \Sigma, \Phi, \Omega$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>7. 矩阵</h3>
+        <div class="description">矩阵表示</div>
+        <div class="formula">
+            $$
+            A = \begin{pmatrix}
+            a_{11} & a_{12} & a_{13} \\
+            a_{21} & a_{22} & a_{23} \\
+            a_{31} & a_{32} & a_{33}
+            \end{pmatrix}
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>8. 多行公式</h3>
+        <div class="description">对齐的多行推导</div>
+        <div class="formula">
+            $$
+            \begin{aligned}
+            f(x) &= x^2 + 2x + 1 \\
+                 &= (x + 1)^2 \\
+                 &= (x + 1)(x + 1)
+            \end{aligned}
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>9. 分段函数</h3>
+        <div class="description">条件定义的函数</div>
+        <div class="formula">
+            $$
+            f(x) = \begin{cases}
+            x^2, & \text{if } x \geq 0 \\
+            -x^2, & \text{if } x < 0
+            \end{cases}
+            $$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>10. 概率统计</h3>
+        <div class="description">概率和统计公式</div>
+        <div class="formula">
+            正态分布：
+            $$
+            f(x) = \frac{1}{\sigma\sqrt{2\pi}} e^{-\frac{(x-\mu)^2}{2\sigma^2}}
+            $$
+        </div>
+        <div class="formula">
+            期望和方差：$E(X) = \mu$，$\text{Var}(X) = \sigma^2$
+        </div>
+    </div>
+    
+    <div class="test-case">
+        <h3>11. 实际应用案例</h3>
+        <div class="description">类似函数助手返回的格式</div>
+        <div class="formula">
+            <p>求函数 $y = 2x^2 + 3x$ 的极值：</p>
+            
+            <p><strong>导数计算</strong></p>
+            <p>函数 $y = 2x^2 + 3x$ 的导数为：</p>
+            $$
+            \frac{dy}{dx} = 4x + 3
+            $$
+            
+            <p><strong>极值计算</strong></p>
+            <p>极值点出现在导数为零的地方，即：</p>
+            $$
+            4x + 3 = 0 \implies x = -\frac{3}{4}
+            $$
+            
+            <p>将 $x = -\frac{3}{4}$ 代入原函数 $y = 2x^2 + 3x$：</p>
+            $$
+            y = 2\left(-\frac{3}{4}\right)^2 + 3\left(-\frac{3}{4}\right) = 2\cdot\frac{9}{16} - \frac{9}{4} = \frac{18}{16} - \frac{36}{16} = -\frac{18}{16} = -\frac{9}{8}
+            $$
+            
+            <p>因此，极小值为 $-\frac{9}{8}$，出现在 $x = -\frac{3}{4}$ 处。</p>
+        </div>
+    </div>
+    
+    <div class="back-link">
+        <a href="/">← 返回函数助手</a>
+    </div>
+    
+    <script>
+        // Wait for KaTeX to load
+        window.addEventListener('load', function() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false}
+                    ],
+                    throwOnError: false,
+                    trust: true,
+                    strict: false
+                });
+                console.log('✅ KaTeX rendering completed');
+            } else {
+                console.error('❌ KaTeX not loaded');
+            }
+        });
+    </script>
+</body>
+</html>
+

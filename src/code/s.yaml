@@ -1,0 +1,104 @@
+edition: 3.0.0
+name: agentrun-integration-template
+access: '{{ access }}'
+vars:
+  region: '{{ region }}'
+  function_name: '{{ functionName }}'
+  role: '{{ role }}'
+  agentrun_model: '{{ agentrun_model }}'
+  code_interpreter_template: '{{ code_interpreter_template }}'
+template:
+  AGENTRUN-SERVER:
+    internetAccess: true
+resources:
+  agentrun-frontend:
+    component: fc3
+    props:
+      region: ${vars.region}
+      description:
+      timeout: 600
+      diskSize: 512
+      customRuntimeConfig:
+        port: 8000
+        command:
+          - python3
+          - server.py
+      runtime: custom.debian10
+      instanceConcurrency: 100
+      memorySize: 1024
+      cpu: 1
+      environmentVariables:
+        BACKEND_URL: ${resources.agentrun_backend.outputs.agent.endpoints.0.url}
+        region: ${vars.region}
+        PATH: >-
+          /var/fc/lang/python3.12/bin:/usr/local/bin/apache-maven/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ruby/bin:/opt/bin:/code:/code/bin
+      code: ./code/agentrun-frontend
+      triggers:
+        - triggerConfig:
+            methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+            authType: anonymous
+            disableURLInternet: false
+          triggerName: httpTrigger
+          description: ''
+          qualifier: LATEST
+          triggerType: http
+      customDomain:
+        protocol: "HTTP"
+        route:
+          path: "/*"
+          qualifier: "LATEST"
+        domainName: auto
+      extend:
+        name: AGENTRUN-SERVER
+
+  agentrun_backend:
+    component: agentrun
+    props:
+      region: ${vars.region}
+
+      # ============= 新规范：agent 配置 =============
+      agent:
+        # 基本信息
+        name:  ${vars.function_name}
+        description: "My Agent Runtime"
+
+        # 代码配置（直接指定路径，支持目录或 zip 文件,或使用 OSS 代码包）
+        code:
+          src: ./code/agentrun-backend
+          language: python3.12
+          command:
+            - python3
+            - main.py
+
+        # 资源配置
+        cpu: 1.0
+        memory: 2048
+
+        # 端口和并发
+        port: 9000
+        instanceConcurrency: 10
+
+        # 网络配置 - 仅公网访问
+        internetAccess: true
+
+        # 环境变量
+        environmentVariables:
+          MODEL: ${vars.agentrun_model}
+          CODE_INTERPRETER_TEMPLATE: ${vars.code_interpreter_template}
+          PYTHONPATH: /opt/python:/code:/code/python
+
+        # 日志配置
+        # logConfig:
+        #   project: ws-testhz
+        #   logstore: acs-ecs-system
+        role: ${vars.role}
+
+        # 端点配置
+        endpoints:
+          - name: prod
+            version: LATEST
+            description: "生产环境端点"

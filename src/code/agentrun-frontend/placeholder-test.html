@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>占位符修复验证</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.0.0/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+        }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .panel.error h2 {
+            color: #dc3545;
+        }
+
+        .panel.success h2 {
+            color: #28a745;
+        }
+
+        .result {
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #fff;
+            line-height: 1.8;
+            min-height: 200px;
+        }
+
+        .result p {
+            margin: 10px 0;
+        }
+
+        .katex-display {
+            margin: 1.5em 0;
+            text-align: center;
+        }
+
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 占位符修复验证</h1>
+
+    <div class="info">
+        <h3>问题说明</h3>
+        <p>之前使用 <code>__MATH_INLINE_0__</code> 作为占位符，但双下划线 <code>__</code> 会被Markdown处理为强调标记。</p>
+        <p>现已修复为 <code>MATHINLINEPLACEHOLDER0ENDPLACEHOLDER</code> 格式，避免与Markdown语法冲突。</p>
+    </div>
+
+    <div style="text-align: center;">
+        <button onclick="runTest()">运行测试</button>
+        <button onclick="clearResults()">清除结果</button>
+    </div>
+
+    <div class="comparison" id="results"></div>
+
+    <script>
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
+
+        const testContent = `函数 $ y = \\sin x + x $ 和 $ y = x^2 $ 的交点为：
+
+$$
+\\sin x + x = x^2
+$$
+
+当 $ x = 0 $ 时，$ y = 0 $。
+
+当 $ x \\approx 1.6175 $ 时，$ y \\approx 2.617 $。
+
+因此，交点是 $ (0, 0) $ 和 $ (1.6175, 2.617) $。`;
+
+        // 旧方法（有问题）
+        function oldMethod(text) {
+            const mathBlocks = [];
+            const mathInlines = [];
+            
+            // 使用 __ 作为占位符（会被Markdown处理）
+            let processedText = text.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+                mathBlocks.push(formula.trim());
+                return `__MATH_BLOCK_${mathBlocks.length - 1}__`;
+            });
+            
+            processedText = processedText.replace(/\$([^\$\n]+?)\$/g, (match, formula) => {
+                mathInlines.push(formula);
+                return `__MATH_INLINE_${mathInlines.length - 1}__`;
+            });
+            
+            // Markdown渲染
+            let html = marked.parse(processedText);
+            
+            // 尝试恢复（会失败）
+            html = html.replace(/__MATH_BLOCK_(\d+)__/g, (match, index) => {
+                return `\\[${mathBlocks[index]}\\]`;
+            });
+            
+            html = html.replace(/__MATH_INLINE_(\d+)__/g, (match, index) => {
+                return `\\(${mathInlines[index]}\\)`;
+            });
+            
+            return html;
+        }
+
+        // 新方法（已修复）
+        function newMethod(text) {
+            const mathBlocks = [];
+            const mathInlines = [];
+            
+            // 使用不含Markdown特殊字符的占位符
+            let processedText = text.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+                mathBlocks.push(formula.trim());
+                return `MATHBLOCKPLACEHOLDER${mathBlocks.length - 1}ENDPLACEHOLDER`;
+            });
+            
+            processedText = processedText.replace(/\$([^\$\n]+?)\$/g, (match, formula) => {
+                mathInlines.push(formula);
+                return `MATHINLINEPLACEHOLDER${mathInlines.length - 1}ENDPLACEHOLDER`;
+            });
+            
+            // Markdown渲染
+            let html = marked.parse(processedText);
+            
+            // 恢复占位符（成功）
+            html = html.replace(/MATHBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\[${mathBlocks[index]}\\]`;
+            });
+            
+            html = html.replace(/MATHINLINEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\(${mathInlines[index]}\\)`;
+            });
+            
+            return html;
+        }
+
+        function runTest() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+
+            // 测试旧方法
+            const panel1 = document.createElement('div');
+            panel1.className = 'panel error';
+            panel1.innerHTML = '<h2>❌ 旧方法（有问题）</h2><div class="result" id="old-result"></div><div id="old-status"></div>';
+            resultsDiv.appendChild(panel1);
+
+            const oldResult = document.getElementById('old-result');
+            oldResult.innerHTML = oldMethod(testContent);
+
+            // 检查是否有占位符泄漏
+            const oldHasPlaceholder = oldResult.innerHTML.includes('MATH_INLINE') || 
+                                      oldResult.innerHTML.includes('MATH_BLOCK');
+            
+            const oldStatus = document.getElementById('old-status');
+            if (oldHasPlaceholder) {
+                oldStatus.className = 'status error';
+                oldStatus.textContent = '❌ 检测到占位符泄漏！公式未能正确渲染';
+            } else {
+                oldStatus.className = 'status success';
+                oldStatus.textContent = '✅ 未检测到明显问题';
+            }
+
+            // 渲染数学公式
+            if (window.renderMathInElement) {
+                renderMathInElement(oldResult, {
+                    delimiters: [
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+
+            // 测试新方法
+            const panel2 = document.createElement('div');
+            panel2.className = 'panel success';
+            panel2.innerHTML = '<h2>✅ 新方法（已修复）</h2><div class="result" id="new-result"></div><div id="new-status"></div>';
+            resultsDiv.appendChild(panel2);
+
+            const newResult = document.getElementById('new-result');
+            newResult.innerHTML = newMethod(testContent);
+
+            // 检查是否有占位符泄漏
+            const newHasPlaceholder = newResult.innerHTML.includes('PLACEHOLDER');
+            
+            const newStatus = document.getElementById('new-status');
+            if (newHasPlaceholder) {
+                newStatus.className = 'status error';
+                newStatus.textContent = '❌ 检测到占位符泄漏！';
+            } else {
+                newStatus.className = 'status success';
+                newStatus.textContent = '✅ 占位符已正确恢复，公式正常渲染';
+            }
+
+            // 渲染数学公式
+            if (window.renderMathInElement) {
+                renderMathInElement(newResult, {
+                    delimiters: [
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        // 页面加载时自动运行测试
+        window.addEventListener('load', () => {
+            setTimeout(runTest, 500);
+        });
+    </script>
+</body>
+</html>
+

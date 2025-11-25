@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>函数求值助手 - Function Assistant</title>
+    
+    <!-- Marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.0.0/marked.min.js"></script>
+    
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- Highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-user {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .message-assistant {
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 15px 20px;
+            border-radius: 15px;
+            word-wrap: break-word;
+        }
+
+        .message-user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message-assistant .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-assistant .message-content pre {
+            background: #1e1e1e;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .message-assistant .message-content code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+
+        .message-assistant .message-content p {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+
+        .message-assistant .message-content ul,
+        .message-assistant .message-content ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        .message-assistant .message-content li {
+            margin: 5px 0;
+        }
+
+        /* Math formula styling */
+        .message-assistant .message-content .katex {
+            font-size: 1.15em;
+        }
+
+        .message-assistant .message-content .katex-display {
+            margin: 1em 0;
+            padding: 0.5em 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .message-assistant .message-content .katex-display > .katex {
+            text-align: center;
+            display: block;
+        }
+
+        /* Inline math styling */
+        .message-assistant .message-content .katex-html {
+            white-space: nowrap;
+        }
+
+        /* Scrollbar for long formulas */
+        .message-assistant .message-content .katex-display::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .message-assistant .message-content .katex-display::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .message-assistant .message-content .katex-display::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        /* Better spacing for math in lists */
+        .message-assistant .message-content li .katex {
+            margin: 0 0.2em;
+        }
+
+        .input-container {
+            padding: 20px 30px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+        }
+
+        .input-box {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .input-box:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 15px 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            margin-top: 50px;
+        }
+
+        .empty-state h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .empty-state .examples {
+            margin-top: 30px;
+            text-align: left;
+            display: inline-block;
+        }
+
+        .empty-state .examples h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+
+        .empty-state .examples ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .empty-state .examples li {
+            background: white;
+            padding: 12px 20px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e0e0e0;
+        }
+
+        .empty-state .examples li:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-color: #667eea;
+        }
+
+        /* Inline code styling */
+        .message-assistant .message-content code:not(pre code) {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            color: #c7254e;
+        }
+
+        /* Error message styling */
+        .error-message {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        /* Tool output styling */
+        .tool-output {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .tool-output-header {
+            background: #e9ecef;
+            padding: 8px 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #495057;
+            user-select: none;
+        }
+
+        .tool-output-header:hover {
+            background: #dee2e6;
+        }
+
+        .tool-output-header .icon {
+            transition: transform 0.2s;
+            font-size: 12px;
+        }
+
+        .tool-output-header .icon.expanded {
+            transform: rotate(90deg);
+        }
+
+        .tool-output-content {
+            padding: 12px 15px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .tool-output-content.expanded {
+            display: block;
+        }
+
+        .tool-output-content pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔢 函数求值助手</h1>
+            <p>帮助您解决函数求值等数学问题的智能助手</p>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="empty-state" id="emptyState">
+                <h2>👋 欢迎使用函数求值助手</h2>
+                <p>我可以帮助您解决函数求值相关的问题</p>
+                <div class="examples">
+                    <h3>💡 试试这些问题：</h3>
+                    <ul>
+                        <li onclick="setExample('帮我计算一下y=sin(x)+2x和y=x^2的交点')">🔢 计算两个函数的交点</li>
+                        <li onclick="setExample('求函数f(x)=x^3-2x^2+x-1在x=2处的值')">🔢 求函数在某点的值</li>
+                        <li onclick="setExample('求函数f(x)=x^2-4x+3的极值')">🔢 求函数的极值</li>
+                        <li onclick="setExample('求方程x^3-6x^2+11x-6=0的所有根')">🔢 求方程的所有根</li>
+                        <li onclick="setExample('已知函数f(x)=ax^3-3x^2+1，若f(x)存在唯一的零点，且这个零点>0，a的取值范围是？')">🎓 试试做道高考题</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input 
+                type="text" 
+                class="input-box" 
+                id="userInput" 
+                placeholder="请输入您的问题..."
+                onkeypress="handleKeyPress(event)"
+            >
+            <button class="send-button" id="sendButton" onclick="sendMessage()">
+                发送
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let isProcessing = false;
+        let currentMessageElement = null;
+
+        // Configure marked options
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
+
+        function setExample(text) {
+            document.getElementById('userInput').value = text;
+            document.getElementById('userInput').focus();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function addMessage(role, content) {
+            const chatContainer = document.getElementById('chatContainer');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message message-${role}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (role === 'user') {
+                contentDiv.textContent = content;
+            } else {
+                contentDiv.innerHTML = '';
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            return contentDiv;
+        }
+
+        // 提取完整的JSON对象（处理嵌套结构）
+        function extractJSON(text, startIndex) {
+            let depth = 0;
+            let inString = false;
+            let escapeNext = false;
+            
+            for (let i = startIndex; i < text.length; i++) {
+                const char = text[i];
+                
+                if (escapeNext) {
+                    escapeNext = false;
+                    continue;
+                }
+                
+                if (char === '\\') {
+                    escapeNext = true;
+                    continue;
+                }
+                
+                if (char === '"' && !escapeNext) {
+                    inString = !inString;
+                    continue;
+                }
+                
+                if (!inString) {
+                    if (char === '{') {
+                        depth++;
+                    } else if (char === '}') {
+                        depth--;
+                        if (depth === 0) {
+                            return text.substring(startIndex, i + 1);
+                        }
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // 提取并处理工具输出的JSON
+        function extractToolOutputs(text) {
+            const toolOutputs = [];
+            let cleanText = text;
+            
+            // 查找所有 {"stdout" 开始的位置
+            const pattern = /\{\"stdout\"/g;
+            let match;
+            const positions = [];
+            
+            while ((match = pattern.exec(text)) !== null) {
+                positions.push(match.index);
+            }
+            
+            // 从后往前处理，避免索引变化
+            for (let i = positions.length - 1; i >= 0; i--) {
+                const startPos = positions[i];
+                const jsonStr = extractJSON(text, startPos);
+                
+                if (jsonStr) {
+                    try {
+                        const jsonObj = JSON.parse(jsonStr);
+                        // 验证这是一个工具输出JSON
+                        if (jsonObj.hasOwnProperty('stdout') && jsonObj.hasOwnProperty('raw')) {
+                            toolOutputs.unshift({
+                                original: jsonStr,
+                                parsed: jsonObj,
+                                index: startPos
+                            });
+                            
+                            // 从cleanText中移除这个JSON
+                            cleanText = cleanText.substring(0, startPos) + cleanText.substring(startPos + jsonStr.length);
+                        }
+                    } catch (e) {
+                        console.error('Failed to parse tool output:', e, jsonStr.substring(0, 100));
+                    }
+                }
+            }
+            
+            return { cleanText, toolOutputs };
+        }
+
+        // 提取工具输出中的关键信息
+        function extractToolInfo(toolOutput) {
+            const raw = toolOutput.parsed?.raw;
+            if (!raw || !raw.results) return null;
+            
+            const results = raw.results;
+            const info = {
+                executionCount: 0,
+                stdout: [],
+                stderr: [],
+                results: [],
+                errors: []
+            };
+            
+            results.forEach(result => {
+                if (result.type === 'number_of_executions') {
+                    info.executionCount = result.executionCount || 0;
+                } else if (result.type === 'stdout' && result.text) {
+                    info.stdout.push(result.text);
+                } else if (result.type === 'stderr' && result.text) {
+                    info.stderr.push(result.text);
+                } else if (result.type === 'result' && result.text) {
+                    info.results.push(result.text);
+                } else if (result.type === 'error' && result.text) {
+                    info.errors.push(result.text);
+                }
+            });
+            
+            return info;
+        }
+
+        // 创建可折叠的工具输出元素
+        function createToolOutputElement(toolOutput, index) {
+            const container = document.createElement('div');
+            container.className = 'tool-output';
+            
+            const info = extractToolInfo(toolOutput);
+            let summary = '代码执行';
+            
+            if (info && info.results.length > 0) {
+                summary = `代码执行 → ${info.results[0]}`;
+                if (summary.length > 60) {
+                    summary = summary.substring(0, 60) + '...';
+                }
+            }
+            
+            const header = document.createElement('div');
+            header.className = 'tool-output-header';
+            header.innerHTML = `
+                <span>🔧 ${summary}</span>
+                <span class="icon">▶</span>
+            `;
+            
+            const content = document.createElement('div');
+            content.className = 'tool-output-content';
+            
+            const pre = document.createElement('pre');
+            
+            // 显示格式化的信息而不是原始JSON
+            if (info) {
+                let display = '';
+                
+                if (info.results.length > 0) {
+                    display += '执行结果:\n' + info.results.join('\n') + '\n\n';
+                }
+                
+                if (info.stdout.length > 0) {
+                    display += '标准输出:\n' + info.stdout.join('\n') + '\n\n';
+                }
+                
+                if (info.stderr.length > 0) {
+                    display += '标准错误:\n' + info.stderr.join('\n') + '\n\n';
+                }
+                
+                if (info.errors.length > 0) {
+                    display += '错误:\n' + info.errors.join('\n') + '\n\n';
+                }
+                
+                display += '原始JSON:\n' + JSON.stringify(toolOutput.parsed, null, 2);
+                
+                pre.textContent = display;
+            } else {
+                pre.textContent = JSON.stringify(toolOutput.parsed, null, 2);
+            }
+            
+            content.appendChild(pre);
+            
+            header.onclick = () => {
+                const isExpanded = content.classList.toggle('expanded');
+                header.querySelector('.icon').classList.toggle('expanded');
+            };
+            
+            container.appendChild(header);
+            container.appendChild(content);
+            
+            return container;
+        }
+
+        // 检测文本中是否包含HTML标签
+        function containsHTML(text) {
+            const htmlPattern = /<[a-z][\s\S]*>/i;
+            return htmlPattern.test(text);
+        }
+
+        // 处理文本内容，将HTML包装到代码块中
+        function processContent(text) {
+            // 如果文本包含完整的HTML文档结构，将其包装在代码块中
+            const htmlDocPattern = /<!DOCTYPE html>[\s\S]*<\/html>/i;
+            if (htmlDocPattern.test(text)) {
+                const htmlContent = text.match(htmlDocPattern)[0];
+                const beforeHTML = text.substring(0, text.indexOf(htmlContent));
+                const afterHTML = text.substring(text.indexOf(htmlContent) + htmlContent.length);
+                
+                return beforeHTML + '\n\n```html\n' + htmlContent + '\n```\n\n' + afterHTML;
+            }
+            
+            // 检测独立的HTML片段（多行HTML标签）
+            const htmlBlockPattern = /(<([a-z][a-z0-9]*)\b[^>]*>[\s\S]*?<\/\2>)/gi;
+            let processedText = text;
+            
+            // 找出所有不在代码块中的HTML内容
+            const codeBlockPattern = /```[\s\S]*?```/g;
+            const codeBlocks = [];
+            let match;
+            
+            // 先保存所有现有的代码块
+            while ((match = codeBlockPattern.exec(text)) !== null) {
+                codeBlocks.push({
+                    start: match.index,
+                    end: match.index + match[0].length
+                });
+            }
+            
+            // 检查HTML是否在代码块内
+            function isInCodeBlock(index) {
+                return codeBlocks.some(block => index >= block.start && index < block.end);
+            }
+            
+            // 如果发现HTML标签不在代码块中，包装它
+            const htmlMatches = [];
+            const htmlRegex = /<([a-z][a-z0-9]*)\b[^>]*>[\s\S]*?<\/\1>/gi;
+            while ((match = htmlRegex.exec(text)) !== null) {
+                if (!isInCodeBlock(match.index)) {
+                    htmlMatches.push({
+                        content: match[0],
+                        start: match.index,
+                        end: match.index + match[0].length
+                    });
+                }
+            }
+            
+            // 从后往前替换，避免索引错位
+            for (let i = htmlMatches.length - 1; i >= 0; i--) {
+                const htmlMatch = htmlMatches[i];
+                const before = processedText.substring(0, htmlMatch.start);
+                const after = processedText.substring(htmlMatch.end);
+                processedText = before + '\n\n```html\n' + htmlMatch.content + '\n```\n\n' + after;
+            }
+            
+            return processedText;
+        }
+
+        // 保护LaTeX公式不被Markdown处理
+        function protectMathFormulas(text) {
+            const mathBlocks = [];
+            const mathInlines = [];
+            const codeBlocks = [];
+            
+            // 先保护代码块（避免处理代码块中的美元符号）
+            let processedText = text.replace(/```[\s\S]*?```/g, (match) => {
+                const index = codeBlocks.length;
+                codeBlocks.push(match);
+                return `CODEBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 保护行内代码
+            const inlineCodes = [];
+            processedText = processedText.replace(/`[^`]+?`/g, (match) => {
+                const index = inlineCodes.length;
+                inlineCodes.push(match);
+                return `INLINECODEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 提取块级公式 $$...$$（支持多行）
+            processedText = processedText.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+                const index = mathBlocks.length;
+                mathBlocks.push(formula.trim());
+                return `MATHBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 提取行内公式 $...$（不跨行）
+            // 使用更兼容的正则表达式
+            processedText = processedText.replace(/\$([^\$\n]+?)\$/g, (match, formula) => {
+                const index = mathInlines.length;
+                mathInlines.push(formula);
+                return `MATHINLINEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 恢复行内代码
+            processedText = processedText.replace(/INLINECODEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return inlineCodes[index];
+            });
+            
+            // 恢复代码块
+            processedText = processedText.replace(/CODEBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return codeBlocks[index];
+            });
+            
+            return { processedText, mathBlocks, mathInlines };
+        }
+
+        // 恢复LaTeX公式（使用KaTeX可识别的分隔符）
+        function restoreMathFormulas(html, mathBlocks, mathInlines) {
+            // 恢复块级公式 - 使用 \[...\] 分隔符
+            html = html.replace(/MATHBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\[${mathBlocks[index]}\\]`;
+            });
+            
+            // 恢复行内公式 - 使用 \(...\) 分隔符
+            html = html.replace(/MATHINLINEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\(${mathInlines[index]}\\)`;
+            });
+            
+            return html;
+        }
+
+        // 渲染完整的内容（在流式输出完成后调用）
+        function renderCompleteContent(element, text) {
+            // 先提取工具输出
+            const { cleanText, toolOutputs } = extractToolOutputs(text);
+            
+            // 清空元素
+            element.innerHTML = '';
+            
+            // 如果有工具输出，先添加工具输出的可折叠区域
+            if (toolOutputs.length > 0) {
+                toolOutputs.forEach((toolOutput, index) => {
+                    const toolElement = createToolOutputElement(toolOutput, index);
+                    element.appendChild(toolElement);
+                });
+            }
+            
+            // 处理干净的文本内容，将HTML包装到代码块中
+            let processedText = processContent(cleanText.trim());
+            
+            // 保护LaTeX公式
+            const { processedText: textWithPlaceholders, mathBlocks, mathInlines } = protectMathFormulas(processedText);
+            
+            // 创建一个容器来放置markdown渲染的内容
+            const contentContainer = document.createElement('div');
+            
+            // 渲染Markdown
+            let html = marked.parse(textWithPlaceholders);
+            
+            // 恢复LaTeX公式
+            html = restoreMathFormulas(html, mathBlocks, mathInlines);
+            
+            contentContainer.innerHTML = html;
+            
+            // 将markdown内容添加到元素中
+            element.appendChild(contentContainer);
+            
+            // 高亮代码块
+            element.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+            });
+            
+            // 渲染数学公式（使用KaTeX）
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // 显示流式输出中的临时状态（轻量级渲染）
+        function showStreamingStatus(element, text) {
+            // 先移除JSON工具输出
+            const { cleanText } = extractToolOutputs(text);
+            
+            if (!cleanText.trim()) {
+                element.textContent = '正在生成回复...';
+                element.style.whiteSpace = 'pre-wrap';
+                element.style.fontFamily = 'monospace';
+                element.style.fontSize = '13px';
+                element.style.color = '#666';
+                return;
+            }
+            
+            // 保护LaTeX公式，避免显示时看到原始LaTeX
+            const { processedText: textWithPlaceholders, mathBlocks, mathInlines } = protectMathFormulas(cleanText.trim());
+            
+            // 简单替换占位符为可读的提示
+            let preview = textWithPlaceholders;
+            preview = preview.replace(/MATHBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, '[数学公式]');
+            preview = preview.replace(/MATHINLINEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, '[公式]');
+            
+            // 限制显示行数
+            const lines = preview.split('\n');
+            const previewLines = lines.slice(0, 50);
+            let finalPreview = previewLines.join('\n');
+            
+            if (lines.length > 50) {
+                finalPreview += '\n\n... (正在接收更多内容)';
+            }
+            
+            element.textContent = finalPreview;
+            element.style.whiteSpace = 'pre-wrap';
+            element.style.fontFamily = 'inherit';
+            element.style.fontSize = '14px';
+            element.style.color = '#666';
+            element.style.lineHeight = '1.6';
+        }
+
+        async function sendMessage() {
+            if (isProcessing) return;
+            
+            const input = document.getElementById('userInput');
+            const sendButton = document.getElementById('sendButton');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addMessage('user', message);
+            
+            // Clear input and disable
+            input.value = '';
+            input.disabled = true;
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<span class="loading"></span>';
+            isProcessing = true;
+            
+            // Create assistant message container
+            currentMessageElement = addMessage('assistant', '');
+            let accumulatedText = '';
+            let isComplete = false;
+            
+            try {
+                const requestBody = {
+                    messages: [{ role: 'user', content: message }],
+                    stream: true
+                };
+                
+                console.log('🚀 [请求] 发送HTTP请求:', {
+                    url: '/api/openai/v1/chat/completions',
+                    method: 'POST',
+                    body: requestBody
+                });
+                
+                const response = await fetch('/api/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log('📥 [响应] HTTP状态:', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: Object.fromEntries(response.headers.entries())
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let lastUpdateTime = Date.now();
+                const UPDATE_INTERVAL = 200; // 每200ms更新一次预览
+                let chunkCount = 0;
+                let buffer = ''; // 缓冲区，用于处理不完整的行
+                
+                console.log('📡 [流式数据] 开始接收流式响应...');
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        isComplete = true;
+                        console.log('✅ [流式数据] 接收完成');
+                        // 处理缓冲区中剩余的数据
+                        if (buffer.trim()) {
+                            console.log('📦 [缓冲区] 处理剩余数据:', buffer);
+                        }
+                        break;
+                    }
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    chunkCount++;
+                    console.log(`📦 [流式数据] 接收第 ${chunkCount} 个数据块 (长度: ${chunk.length}):`, chunk);
+                    
+                    // 将新数据添加到缓冲区
+                    buffer += chunk;
+                    
+                    // 按行分割，保留最后一个不完整的行
+                    const lines = buffer.split('\n');
+                    // 最后一行可能不完整，保留在缓冲区中
+                    buffer = lines.pop() || '';
+                    
+                    console.log(`📝 [处理] 本次处理 ${lines.length} 行完整数据，缓冲区保留: ${buffer.length} 字符`);
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6).trim();
+                            
+                            if (data === '[DONE]') {
+                                isComplete = true;
+                                console.log('🏁 [流式数据] 收到 [DONE] 标记');
+                                break;
+                            }
+                            
+                            if (!data) {
+                                // 空数据行，跳过
+                                continue;
+                            }
+                            
+                            try {
+                                const json = JSON.parse(data);
+                                console.log('📄 [JSON数据]:', json);
+                                
+                                const delta = json.choices?.[0]?.delta;
+                                
+                                if (delta?.content) {
+                                    accumulatedText += delta.content;
+                                    console.log('💬 [增量内容]:', delta.content);
+                                    
+                                    // 定期更新预览（避免频繁渲染）
+                                    const now = Date.now();
+                                    if (now - lastUpdateTime > UPDATE_INTERVAL) {
+                                        showStreamingStatus(currentMessageElement, accumulatedText);
+                                        lastUpdateTime = now;
+                                        
+                                        // Auto scroll
+                                        const chatContainer = document.getElementById('chatContainer');
+                                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('❌ [错误] 解析JSON失败:', e, '\n原始行:', line, '\n截取数据:', data.substring(0, 200));
+                            }
+                        }
+                    }
+                    
+                    if (isComplete) break;
+                }
+                
+                // 流式输出完成，进行最终的完整渲染
+                if (accumulatedText) {
+                    console.log('📝 [最终结果] 完整文本内容:', accumulatedText);
+                    console.log('📊 [统计] 总字符数:', accumulatedText.length, '总数据块数:', chunkCount);
+                    
+                    currentMessageElement.style.whiteSpace = '';
+                    currentMessageElement.style.fontFamily = '';
+                    currentMessageElement.style.fontSize = '';
+                    currentMessageElement.style.color = '';
+                    
+                    renderCompleteContent(currentMessageElement, accumulatedText);
+                    
+                    console.log('🎨 [渲染] 内容渲染完成');
+                    
+                    // Final scroll
+                    const chatContainer = document.getElementById('chatContainer');
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                } else {
+                    console.warn('⚠️ [警告] 未接收到任何文本内容');
+                }
+                
+            } catch (error) {
+                console.error('❌ [错误] 请求失败:', {
+                    message: error.message,
+                    stack: error.stack,
+                    name: error.name
+                });
+                currentMessageElement.style.whiteSpace = '';
+                currentMessageElement.style.fontFamily = '';
+                currentMessageElement.style.fontSize = '';
+                currentMessageElement.style.color = '';
+                currentMessageElement.innerHTML = `<div class="error-message">❌ 错误: ${error.message}<br>请确保后端服务正在运行（端口9000）</div>`;
+            } finally {
+                console.log('🔚 [完成] 请求处理完毕');
+                // Re-enable input
+                input.disabled = false;
+                sendButton.disabled = false;
+                sendButton.textContent = '发送';
+                isProcessing = false;
+                input.focus();
+            }
+        }
+
+        // Focus input on load
+        window.addEventListener('load', () => {
+            document.getElementById('userInput').focus();
+        });
+    </script>
+</body>
+</html>
+

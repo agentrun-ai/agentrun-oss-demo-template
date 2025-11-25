@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数学公式渲染测试</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.0.0/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .test-title {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .result {
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #fff;
+            line-height: 1.8;
+        }
+
+        .result p {
+            margin: 10px 0;
+        }
+
+        .result ul, .result ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+
+        .katex-display {
+            margin: 1em 0;
+            text-align: center;
+        }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .method {
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .method h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <h1>数学公式渲染测试</h1>
+    
+    <div class="test-section">
+        <h2 class="test-title">原始内容</h2>
+        <pre id="raw-content"></pre>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">渲染对比</h2>
+        <div class="comparison">
+            <div class="method">
+                <h3>方法1: 直接渲染（当前方式）</h3>
+                <div id="method1" class="result"></div>
+            </div>
+            <div class="method">
+                <h3>方法2: 保护LaTeX（优化方式）</h3>
+                <div id="method2" class="result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 实际的API响应
+        const apiResponse = {
+            "id":"chatcmpl-1764058422874",
+            "object":"chat.completion",
+            "created":1764058422,
+            "model":"agentrun-model",
+            "choices":[{
+                "index":0,
+                "message":{
+                    "role":"assistant",
+                    "content":"通过数值计算，我们找到了函数 $ y = \\sin x + x $ 和 $ y = x^2 $ 的交点。这些交点对应于方程：\n\n$$\n\\sin x + x = x^2\n$$\n\n的解。经过计算，得到两个交点的横坐标近似为：\n\n1. $ x_1 \\approx 3.56 \\times 10^{-19} $（几乎为 0）\n2. $ x_2 \\approx 1.6175 $\n\n对应的纵坐标可以通过代入任一函数计算：\n\n- 对于 $ x_1 \\approx 0 $:\n  $$\n  y_1 = \\sin(0) + 0 = 0\n  $$\n\n- 对于 $ x_2 \\approx 1.6175 $:\n  $$\n  y_2 = (1.6175)^2 \\approx 2.617\n  $$\n\n因此，两个交点近似为：\n1. $ (0, 0) $\n2. $ (1.6175, 2.617) $"
+                },
+                "finish_reason":"stop"
+            }]
+        };
+
+        const actualContent = apiResponse.choices[0].message.content;
+
+        // 显示原始内容
+        document.getElementById('raw-content').textContent = actualContent;
+
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
+
+        // 方法1: 直接渲染（当前方式）
+        function method1(text) {
+            const html = marked.parse(text);
+            const element = document.getElementById('method1');
+            element.innerHTML = html;
+            
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // 方法2: 保护LaTeX后再渲染（与index.html一致）
+        function protectMathFormulas(text) {
+            const mathBlocks = [];
+            const mathInlines = [];
+            const codeBlocks = [];
+            
+            // 先保护代码块（避免处理代码块中的美元符号）
+            let processedText = text.replace(/```[\s\S]*?```/g, (match) => {
+                const index = codeBlocks.length;
+                codeBlocks.push(match);
+                return `CODEBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 保护行内代码
+            const inlineCodes = [];
+            processedText = processedText.replace(/`[^`]+?`/g, (match) => {
+                const index = inlineCodes.length;
+                inlineCodes.push(match);
+                return `INLINECODEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 提取块级公式 $$...$$（支持多行）
+            processedText = processedText.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+                const index = mathBlocks.length;
+                mathBlocks.push(formula.trim());
+                return `MATHBLOCKPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 提取行内公式 $...$（不跨行）
+            processedText = processedText.replace(/\$([^\$\n]+?)\$/g, (match, formula) => {
+                const index = mathInlines.length;
+                mathInlines.push(formula);
+                return `MATHINLINEPLACEHOLDER${index}ENDPLACEHOLDER`;
+            });
+            
+            // 恢复行内代码
+            processedText = processedText.replace(/INLINECODEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return inlineCodes[index];
+            });
+            
+            // 恢复代码块
+            processedText = processedText.replace(/CODEBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return codeBlocks[index];
+            });
+            
+            return { processedText, mathBlocks, mathInlines };
+        }
+
+        function restoreMathFormulas(html, mathBlocks, mathInlines) {
+            // 恢复块级公式
+            html = html.replace(/MATHBLOCKPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\[${mathBlocks[index]}\\]`;
+            });
+            
+            // 恢复行内公式
+            html = html.replace(/MATHINLINEPLACEHOLDER(\d+)ENDPLACEHOLDER/g, (match, index) => {
+                return `\\(${mathInlines[index]}\\)`;
+            });
+            
+            return html;
+        }
+
+        function method2(text) {
+            // 保护LaTeX公式
+            const { processedText, mathBlocks, mathInlines } = protectMathFormulas(text);
+            
+            // 用Markdown渲染
+            let html = marked.parse(processedText);
+            
+            // 恢复LaTeX公式
+            html = restoreMathFormulas(html, mathBlocks, mathInlines);
+            
+            const element = document.getElementById('method2');
+            element.innerHTML = html;
+            
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // 等待KaTeX加载完成
+        window.addEventListener('load', () => {
+            method1(actualContent);
+            method2(actualContent);
+        });
+    </script>
+</body>
+</html>
+

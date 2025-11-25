@@ -1,0 +1,1 @@
+agentrun-inner-test[langchain,server]>=0.0.6

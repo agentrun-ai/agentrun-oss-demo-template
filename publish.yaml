@@ -1,0 +1,70 @@
+Edition: 3.0.0
+Type: Project
+Name: agentrun-math-demo
+Version: dev
+Provider:
+  - 阿里云
+Description: 基于AgentRun开发的数学助手，集成了CodeInterpreter的数值计算能力
+HomePage: https://github.com/devsapp/agentrun-template
+Tags: #标签详情
+  - AIGC
+  - LLM
+  - 智能体
+  - deepseek
+  - 通义千问
+  - MCP
+Category: 人工智能
+Organization: 云原生应用开发平台（CAP）
+Service:
+  函数计算:
+    Authorities:
+      - AliyunFCFullAccess
+    Description: 函数调用服务
+Effective: Public
+Parameters:
+  type: object
+  additionalProperties: false
+  required: # 必填项
+    - region
+    - function_name
+    - role
+    - agentrun_model
+    - code_interpreter_template
+  properties:
+    region:
+      title: 地域
+      type: string
+      default: cn-hangzhou
+      description: 创建应用所在的地区
+      enum:
+        - cn-beijing
+        - cn-hangzhou
+    function_name:
+      title: AgentRuntime运行时名称
+      type: string
+      default: ''
+      pattern: "^[a-zA-Z_][a-zA-Z0-9-_:/.]{0,127}$"
+      description: AgentRuntime运行时名称
+    role:
+      title: 运行时角色
+      type: string
+      default: 'agentrun-role'
+      description: 函数计算的全权限
+      required: true
+      x-role:
+        name: agentrun-role # 角色名
+        service: FC # 服务账号
+        authorities:
+          - AliyunAgentRunFullAccess
+    agentrun_model:
+      title: AgentRun模型
+      type: string
+      default: ''
+      pattern: "^[a-zA-Z_][a-zA-Z0-9-_:/.]{0,127}$"
+      description: 填入Agentrun中创建好的模型
+    code_interpreter_template:
+      title: CodeInterpreter模板名
+      type: string
+      default: ''
+      pattern: "^[a-zA-Z_][a-zA-Z0-9-_:/.]{0,127}$"
+      description: 填入AgentRun中创建好的CodeInterpreter模板
