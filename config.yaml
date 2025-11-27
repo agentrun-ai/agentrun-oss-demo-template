@@ -18,7 +18,7 @@
     requiredTools: [
       { name: '代码解释器', icon: 'fas fa-th-large' }
     ],
-    usageScenarios: '适用于文章配图、社交媒体素材、演示文稿制作、内容创作等场景。',
+    usageScenarios: '适用于函数求零点、求值等数学问题。',
     basicConfig: [
       { label: '推荐模型', value: 'qwen3-max' },
       { label: '最低CPU要求', value: '2核' },
@@ -79,18 +79,6 @@
         default: 'agentrun-role',
         description: '需要AliyunAgentRunFullAccess和AliyunDevsFullAccess权限',
         required: true,
-      },
-      // fcRole: {
-      //   title: '函数权限',
-      //   type: 'string',
-      //   default: 'AliyunFCDefaultRole',
-      //   description: '函数计算的全权限',
-      //   required: true,
-      //   'x-role': {
-      //     name: 'AliyunFCDefaultRole',
-      //     service: 'FC',
-      //     authorities: ['AliyunFCFullAccess']
-      //   }
-      // }
+      }
     }
   }
