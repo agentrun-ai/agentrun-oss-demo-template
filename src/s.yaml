@@ -3,10 +3,10 @@ name: agentrun-integration-template
 access: '{{ access }}'
 vars:
   region: '{{ region }}'
-  function_name: '{{ agentRuntimeName }}'
-  role: '{{ role }}'
-  agentrun_model: '{{ agentRunModel }}'
-  code_interpreter_template: '{{ codeInterpreterTemplate }}'
+  agentRuntimeName: '{{ agentRuntimeName }}'
+  fcRoleArn: '{{ fcRoleArn }}'
+  agentRunModel: '{{ agentRunModel }}'
+  codeInterpreterTemplate: '{{ codeInterpreterTemplate }}'
 template:
   AGENTRUN-SERVER:
     internetAccess: true
@@ -32,7 +32,7 @@ resources:
         region: ${vars.region}
         PATH: >-
           /var/fc/lang/python3.12/bin:/usr/local/bin/apache-maven/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ruby/bin:/opt/bin:/code:/code/bin
-      functionName: ${vars.function_name}
+      functionName: ${vars.agentRuntimeName}
       code: ./code/agentrun-frontend
       triggers:
         - triggerConfig:
@@ -64,7 +64,7 @@ resources:
       # ============= 新规范：agent 配置 =============
       agent:
         # 基本信息
-        name:  ${vars.function_name}
+        name:  ${vars.agentRuntimeName}
         description: "My Agent Runtime"
 
         # 代码配置（直接指定路径，支持目录或 zip 文件,或使用 OSS 代码包）
@@ -88,8 +88,8 @@ resources:
 
         # 环境变量
         environmentVariables:
-          MODEL: ${vars.agentrun_model}
-          CODE_INTERPRETER_TEMPLATE: ${vars.code_interpreter_template}
+          MODEL: ${vars.agentRunModel}
+          CODE_INTERPRETER_TEMPLATE: ${vars.codeInterpreterTemplate}
           PYTHONPATH: /opt/python:/code:/code/python
 
         # 日志配置
