@@ -96,7 +96,7 @@ resources:
         # logConfig:
         #   project: ws-testhz
         #   logstore: acs-ecs-system
-        role: ${vars.role}
+        role: ${vars.fcRoleArn}
 
         # 端点配置
         endpoints:
