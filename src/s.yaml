@@ -3,15 +3,15 @@ name: agentrun-integration-template
 access: '{{ access }}'
 vars:
   region: '{{ region }}'
-  function_name: '{{ functionName }}'
+  function_name: '{{ agentRuntimeName }}'
   role: '{{ role }}'
-  agentrun_model: '{{ agentrun_model }}'
-  code_interpreter_template: '{{ code_interpreter_template }}'
+  agentrun_model: '{{ agentRunModel }}'
+  code_interpreter_template: '{{ codeInterpreterTemplate }}'
 template:
   AGENTRUN-SERVER:
     internetAccess: true
 resources:
-  agentrun-frontend:
+  agentrun_frontend:
     component: fc3
     props:
       region: ${vars.region}
