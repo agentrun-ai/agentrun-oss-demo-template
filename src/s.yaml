@@ -4,7 +4,7 @@ access: '{{ access }}'
 vars:
   region: '{{ region }}'
   agentRuntimeName: '{{ agentRuntimeName }}'
-  fcRoleArn: '{{ fcRoleArn }}'
+  role: '{{ role }}'
   agentRunModel: '{{ agentRunModel }}'
   codeInterpreterTemplate: '{{ codeInterpreterTemplate }}'
 template:
@@ -28,7 +28,7 @@ resources:
       memorySize: 1024
       cpu: 1
       environmentVariables:
-        BACKEND_URL: ${resources.agentrun_backend.outputs.agent.endpoints.0.url}
+        BACKEND_URL: ${resources.agentrun_backend.output.agent.endpoints.0.url}
         region: ${vars.region}
         PATH: >-
           /var/fc/lang/python3.12/bin:/usr/local/bin/apache-maven/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ruby/bin:/opt/bin:/code:/code/bin
@@ -96,7 +96,7 @@ resources:
         # logConfig:
         #   project: ws-testhz
         #   logstore: acs-ecs-system
-        role: ${vars.fcRoleArn}
+        role: ${vars.role}
 
         # 端点配置
         endpoints:
