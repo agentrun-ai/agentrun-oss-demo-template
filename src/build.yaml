@@ -2,9 +2,6 @@ agentrun_backend:
   default:
     languages:
       - python3.12
-    cache:
-      paths:
-        - "~/.cache"
     steps:
       - run: mkdir -p python
         path: ./code/agentrun-backend

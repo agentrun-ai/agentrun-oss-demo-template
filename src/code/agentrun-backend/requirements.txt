@@ -1,1 +1,3 @@
-agentrun-inner-test[langchain,server]>=0.0.6
+agentrun-sdk[langchain]>=0.0.1
+uvicorn
+fastapi
