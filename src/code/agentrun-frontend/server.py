@@ -53,10 +53,11 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             url = f"{BACKEND_URL}{backend_path}"
             
             # 创建请求
+            # todo 目前只支持了固定sessionid，都绑定到同一个实例上
             req = urllib.request.Request(
                 url,
                 data=body,
-                headers={'Content-Type': 'application/json'},
+                headers={'Content-Type': 'application/json', "x-agentrun-session-id": 'agentrun-math-demo'},
                 method='POST'
             )
             
