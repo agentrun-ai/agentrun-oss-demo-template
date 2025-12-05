@@ -1,139 +1,94 @@
+# 函数求值专家 - 模板使用文档
 
-> 注：当前项目为 Serverless Devs 应用，由于应用中会存在需要初始化才可运行的变量（例如应用部署地区、函数名等等），所以**不推荐**直接 Clone 本仓库到本地进行部署或直接复制 s.yaml 使用，**强烈推荐**通过 `s init ${模版名称}` 的方法或应用中心进行初始化，详情可参考[部署 & 体验](#部署--体验) 。
+## 1. 模板概述
 
-#  帮助文档
-<p align="center" class="flex justify-center">
-    <a href="https://www.serverless-devs.com" class="ml-1">
-    <img src="http://editor.devsapp.cn/icon?package=agentrun-integration-template&type=packageType">
-  </a>
-  <a href="http://www.devsapp.cn/details.html?name=agentrun-integration-template" class="ml-1">
-    <img src="http://editor.devsapp.cn/icon?package=agentrun-integration-template&type=packageVersion">
-  </a>
-  <a href="http://www.devsapp.cn/details.html?name=agentrun-integration-template" class="ml-1">
-    <img src="http://editor.devsapp.cn/icon?package=agentrun-integration-template&type=packageDownload">
-  </a>
-</p>
+**函数求值专家**是基于 LangChain 框架开发的智能数学助手模板，专门用于解决函数求值和数值计算问题。该模板集成了代码解释器能力，可以处理复杂的数学表达式、方程求解、数值分析等任务。
 
-<description>
+**适用场景：**
+- 数学函数计算与求值
+- 方程求解与验证
+- 数值分析与统计计算
+- 数据处理与公式推导
 
-AgentRun 运行时集成模版，作为中间层代理真实的 AgentRun 运行时服务，提供秘钥的保存、独立访问 Web 以及 API 访问能力。
+**核心功能：**
+- 自动理解数学问题并生成求解代码
+- 实时执行计算并返回准确结果
+- 支持复杂函数和多步骤计算
 
-</description>
+## 2. 技术架构
 
-<codeUrl>
+**使用框架：** LangChain  
+**Agent 架构：** 单 Agent 架构，专注于数学计算任务  
+**技术特点：** 集成代码解释器，支持 Python 代码执行和数值计算
 
-- [:smiley_cat: 代码](https://github.com/devsapp/agentrun-template)
+该模板采用单一专业 Agent 设计，通过大语言模型的推理能力结合代码执行工具，实现高精度的数学计算。用户可在控制台选择适合的大语言模型（如 GPT-4、Claude 等）来驱动 Agent。
 
-</codeUrl>
-<preview>
+## 3. 功能说明
 
+### 主要功能模块
+- **函数求值：** 计算各类数学函数在指定点的值
+- **方程求解：** 求解代数方程、微分方程等
+- **数值分析：** 执行积分、微分、极限等数值计算
+- **代码生成：** 自动生成 Python 计算代码并执行
 
+### Agent 能力
+- 理解自然语言描述的数学问题
+- 调用代码解释器执行计算
+- 验证结果并提供详细解释
+- 处理计算错误并自动修正
 
-</preview>
+### 工作流程
+1. 用户输入数学问题（自然语言或数学表达式）
+2. Agent 分析问题并生成计算策略
+3. 调用代码解释器执行计算
+4. 返回结果并提供必要的解释
 
+## 4. 配置指南
 
-## 前期准备
+### 控制台配置
+在 AgentRun 控制台中进行可视化配置：
 
-使用该项目，您需要有开通以下服务并拥有对应权限：
+- **模型选择：** 选择适合的大语言模型（推荐 GPT-4 或 Claude）
+- **温度参数：** 建议设置为 0-0.3，确保计算准确性
+- **工具配置：** 确保代码解释器工具已启用
+- **超时设置：** 根据计算复杂度设置合理的执行超时时间
 
-<service>
-</service>
+### 环境变量
+无需额外配置环境变量，所有配置通过控制台完成。
 
-<remark>
+## 5. 使用示例
 
-您还需要注意：
-1. 项目依赖阿里云函数计算服务，会产生相应资费，请关注您的资源包使用情况和费用
-2. 部署前需要准备好 AgentRun 运行时服务的地址
-3. 首次访问可能需要等待函数冷启动，请耐心等待
+### 示例 1：函数求值
+**输入：** "计算 f(x) = x³ - 2x² + 3x - 1 在 x=2 时的值"
 
-</remark>
+**Agent 处理过程：**
+```python
+def f(x):
+    return x**3 - 2*x**2 + 3*x - 1
 
-<disclaimers>
+result = f(2)
+print(f"f(2) = {result}")
+```
 
-免责声明：
+**输出：** "f(2) = 5"
 
-1. 该项目的应用模板完全开源，由社区开发者贡献，阿里云仅提供了算力支持；
-2. 使用本模版前请确保您已了解 AgentRun 相关服务的使用规范；
+### 示例 2：方程求解
+**输入：** "求解方程 2x² - 5x + 2 = 0"
 
-</disclaimers>
+**输出：** "方程的解为 x₁ = 2, x₂ = 0.5"
 
-## 部署 & 体验
+## 6. 常见问题
 
-<appcenter>
-   
-- :fire: 通过 [Serverless 应用中心](https://fcnext.console.aliyun.com/applications/create?template=agentrun-integration-template) ，
-  [![Deploy with Severless Devs](https://img.alicdn.com/imgextra/i1/O1CN01w5RFbX1v45s8TIXPz_!!6000000006118-55-tps-95-28.svg)](https://fcnext.console.aliyun.com/applications/create?template=agentrun-integration-template) 该应用。
-   
-</appcenter>
-<deploy>
-    
-- 通过 [Serverless Devs Cli](https://www.serverless-devs.com/serverless-devs/install) 进行部署：
-  - [安装 Serverless Devs Cli 开发者工具](https://www.serverless-devs.com/serverless-devs/install) ，并进行[授权信息配置](https://docs.serverless-devs.com/fc/config) ；
-  - 初始化项目：`s init agentrun-integration-template -d agentrun-integration-template`
-  - 进入项目，并进行项目部署：`cd agentrun-integration-template && s deploy -y`
-   
-</deploy>
+**Q: 如何提高计算准确性？**  
+A: 选择更强大的模型（如 GPT-4），并将温度参数设置为较低值（0-0.3）。
 
-## 案例介绍
+**Q: 遇到计算超时怎么办？**  
+A: 在控制台增加超时时间设置，或将复杂问题拆解为多个简单步骤。
 
-<appdetail id="flushContent">
+**Q: 支持哪些数学函数？**  
+A: 支持 Python 标准库中的所有数学函数，包括三角函数、对数、指数等。
 
-### 简介
-
-本项目是 AgentRun 运行时的集成模版，通过函数计算提供了一个中间层服务，用于代理访问真实的 AgentRun 运行时服务。
-
-### 背景
-
-在使用 AgentRun 智能体服务时，开发者通常需要：
-1. 安全地管理和存储 API 秘钥
-2. 提供独立的 Web 访问界面
-3. 支持 API 接口调用
-
-本模版将这些能力集成到一个 Serverless 应用中，让开发者可以快速部署和使用。
-
-### 价值
-
-- **安全性**：在服务端安全存储和管理 API 秘钥，避免前端暴露
-- **便捷性**：一键部署，即刻拥有独立的 AgentRun 服务实例
-- **灵活性**：同时支持 Web 界面访问和 API 调用，满足不同使用场景
-- **低成本**：基于函数计算按量付费，无需维护服务器
-
-
-</appdetail>
-
-## 使用流程
-
-<usedetail id="flushContent">
-
-
-
-
-</usedetail>
-
-## 注意事项
-
-<matters id="flushContent">
-
-部署时需要提供以下参数：
-- **AgentRuntimeId**：智能体运行时 ID
-- **AgentName**：智能体名称
-- **AgentRuntime函数名**：部署的函数名称
-- **智能体服务地址**：真实的 AgentRun 运行时服务地址
-
-</matters>
-
-
-<devgroup>
-
-
-## 开发者社区
-
-您如果有关于错误的反馈或者未来的期待，您可以在 [Serverless Devs repo Issues](https://github.com/serverless-devs/serverless-devs/issues) 中进行反馈和交流。如果您想要加入我们的讨论组或者了解 FC 组件的最新动态，您可以通过以下渠道进行：
-
-<p align="center">  
-
-| <img src="https://serverless-article-picture.oss-cn-hangzhou.aliyuncs.com/1635407298906_20211028074819117230.png" width="130px" > | <img src="https://serverless-article-picture.oss-cn-hangzhou.aliyuncs.com/1635407044136_20211028074404326599.png" width="130px" > | <img src="https://serverless-article-picture.oss-cn-hangzhou.aliyuncs.com/1635407252200_20211028074732517533.png" width="130px" > |
-| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| <center>微信公众号：`serverless`</center>                                                                                         | <center>微信小助手：`xiaojiangwh`</center>                                                                                        | <center>钉钉交流群：`33947367`</center>                                                                                           |
-</p>
-</devgroup>
+**注意事项：**
+- 确保数学表达式语法正确
+- 复杂计算建议分步骤描述
+- 定期检查代码解释器工具状态

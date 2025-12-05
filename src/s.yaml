@@ -93,9 +93,7 @@ resources:
           PYTHONPATH: /opt/python:/code:/code/python
 
         # 日志配置
-        # logConfig:
-        #   project: ws-testhz
-        #   logstore: acs-ecs-system
+        logConfig: auto
         role: ${vars.role}
 
         # 端点配置
