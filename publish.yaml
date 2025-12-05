@@ -1,7 +1,7 @@
 Edition: 3.0.0
 Type: Project
 Name: agentrun-math-demo
-Version: 0.1.1
+Version: 0.1.2
 Provider:
   - 阿里云
 Description: 基于AgentRun开发的数学助手，集成了代码解释器的数值计算能力
