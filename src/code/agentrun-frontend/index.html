@@ -540,29 +540,46 @@
             const toolOutputs = [];
             let cleanText = text;
             
-            // 查找所有 {"stdout" 开始的位置
-            const pattern = /\{\"stdout\"/g;
-            let match;
+            // 查找所有可能是工具输出的JSON起始位置
+            // 匹配 {"stdout" 或 {"status" 开头的JSON
+            const patterns = [
+                /\{\"stdout\"/g,   // 代码执行结果
+                /\{\"status\"/g    // 健康检查/服务状态响应
+            ];
+            
             const positions = [];
             
-            while ((match = pattern.exec(text)) !== null) {
-                positions.push(match.index);
+            for (const pattern of patterns) {
+                let match;
+                while ((match = pattern.exec(text)) !== null) {
+                    positions.push(match.index);
+                }
             }
             
+            // 按位置排序并去重
+            const uniquePositions = [...new Set(positions)].sort((a, b) => a - b);
+            
             // 从后往前处理，避免索引变化
-            for (let i = positions.length - 1; i >= 0; i--) {
-                const startPos = positions[i];
+            for (let i = uniquePositions.length - 1; i >= 0; i--) {
+                const startPos = uniquePositions[i];
                 const jsonStr = extractJSON(text, startPos);
                 
                 if (jsonStr) {
                     try {
                         const jsonObj = JSON.parse(jsonStr);
-                        // 验证这是一个工具输出JSON
-                        if (jsonObj.hasOwnProperty('stdout') && jsonObj.hasOwnProperty('raw')) {
+                        // 验证这是一个工具输出JSON或服务状态JSON
+                        const isToolOutput = jsonObj.hasOwnProperty('stdout') && 
+                            (jsonObj.hasOwnProperty('raw') || jsonObj.hasOwnProperty('result') || jsonObj.hasOwnProperty('exit_code'));
+                        const isServiceStatus = jsonObj.hasOwnProperty('status') && 
+                            jsonObj.hasOwnProperty('service') && 
+                            (jsonObj.service === 'sandbox-code-interpreter' || jsonObj.hasOwnProperty('checks'));
+                        
+                        if (isToolOutput || isServiceStatus) {
                             toolOutputs.unshift({
                                 original: jsonStr,
                                 parsed: jsonObj,
-                                index: startPos
+                                index: startPos,
+                                type: isServiceStatus ? 'service_status' : 'tool_output'
                             });
                             
                             // 从cleanText中移除这个JSON
@@ -579,10 +596,16 @@
 
         // 提取工具输出中的关键信息
         function extractToolInfo(toolOutput) {
-            const raw = toolOutput.parsed?.raw;
-            if (!raw || !raw.results) return null;
+            // 如果是服务状态JSON，返回null（不需要显示详细信息）
+            if (toolOutput.type === 'service_status') {
+                return null;
+            }
             
-            const results = raw.results;
+            const parsed = toolOutput.parsed;
+            
+            // 尝试从 raw 或 result 中获取结果
+            const rawData = parsed?.raw || parsed?.result;
+            
             const info = {
                 executionCount: 0,
                 stdout: [],
@@ -591,25 +614,44 @@
                 errors: []
             };
             
-            results.forEach(result => {
-                if (result.type === 'number_of_executions') {
-                    info.executionCount = result.executionCount || 0;
-                } else if (result.type === 'stdout' && result.text) {
-                    info.stdout.push(result.text);
-                } else if (result.type === 'stderr' && result.text) {
-                    info.stderr.push(result.text);
-                } else if (result.type === 'result' && result.text) {
-                    info.results.push(result.text);
-                } else if (result.type === 'error' && result.text) {
-                    info.errors.push(result.text);
-                }
-            });
+            // 处理顶层的 stdout/stderr
+            if (parsed?.stdout) {
+                info.stdout.push(parsed.stdout);
+            }
+            if (parsed?.stderr) {
+                info.stderr.push(parsed.stderr);
+            }
+            
+            // 处理 results 数组
+            if (rawData?.results && Array.isArray(rawData.results)) {
+                rawData.results.forEach(result => {
+                    if (result.type === 'number_of_executions') {
+                        info.executionCount = result.executionCount || 0;
+                    } else if (result.type === 'stdout' && result.text) {
+                        info.stdout.push(result.text);
+                    } else if (result.type === 'stderr' && result.text) {
+                        // 过滤掉一些常见的警告信息
+                        if (!result.text.includes('OpenBLAS WARNING')) {
+                            info.stderr.push(result.text);
+                        }
+                    } else if (result.type === 'result' && result.text) {
+                        info.results.push(result.text);
+                    } else if (result.type === 'error' && result.text) {
+                        info.errors.push(result.text);
+                    }
+                });
+            }
             
             return info;
         }
 
         // 创建可折叠的工具输出元素
         function createToolOutputElement(toolOutput, index) {
+            // 对于服务状态JSON，返回null（不显示）
+            if (toolOutput.type === 'service_status') {
+                return null;
+            }
+            
             const container = document.createElement('div');
             container.className = 'tool-output';
             
@@ -643,12 +685,16 @@
                     display += '执行结果:\n' + info.results.join('\n') + '\n\n';
                 }
                 
-                if (info.stdout.length > 0) {
-                    display += '标准输出:\n' + info.stdout.join('\n') + '\n\n';
+                // 过滤空的stdout
+                const nonEmptyStdout = info.stdout.filter(s => s.trim());
+                if (nonEmptyStdout.length > 0) {
+                    display += '标准输出:\n' + nonEmptyStdout.join('\n') + '\n\n';
                 }
                 
-                if (info.stderr.length > 0) {
-                    display += '标准错误:\n' + info.stderr.join('\n') + '\n\n';
+                // 过滤空的stderr
+                const nonEmptyStderr = info.stderr.filter(s => s.trim());
+                if (nonEmptyStderr.length > 0) {
+                    display += '标准错误:\n' + nonEmptyStderr.join('\n') + '\n\n';
                 }
                 
                 if (info.errors.length > 0) {
@@ -815,7 +861,10 @@
             if (toolOutputs.length > 0) {
                 toolOutputs.forEach((toolOutput, index) => {
                     const toolElement = createToolOutputElement(toolOutput, index);
-                    element.appendChild(toolElement);
+                    // 只有当工具元素不为null时才添加（服务状态JSON会返回null）
+                    if (toolElement) {
+                        element.appendChild(toolElement);
+                    }
                 });
             }
             
