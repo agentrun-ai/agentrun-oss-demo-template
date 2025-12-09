@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 from agentrun.toolset import ToolSetClient
+from agentrun.utils.config import Config
 from langchain.agents import create_agent
 import pydash
 
@@ -11,10 +12,11 @@ from agentrun.server import AgentRequest, AgentRunServer
 from agentrun.utils.log import logger
 
 # 请替换为您已经创建的 模型 和 沙箱 名称
-MODEL_NAME = os.getenv("MODEL", "<your-model-name>")
+MODEL_SERVICE = os.getenv("MODEL_SERVICE", "<your-model-service>")
+MODEL_NAME = os.getenv("MODEL_NAME", "<your-model-name>")
 SANDBOX_NAME = os.getenv("CODE_INTERPRETER_TEMPLATE", "<your-sandbox-name>")
 
-if MODEL_NAME.startswith("<"):
+if MODEL_SERVICE.startswith("<"):
     raise ValueError("请将 MODEL_NAME 替换为您已经创建的模型名称")
 
 code_interpreter_tools = []
@@ -44,7 +46,7 @@ PROMPT = '''
 '''
 
 agent = create_agent(
-    model=model(MODEL_NAME),
+    model=model(MODEL_SERVICE, model=MODEL_NAME, config=Config(timeout=180)),
     tools=[*code_interpreter_tools],
     system_prompt=PROMPT,
 )

@@ -1,3 +1,1 @@
-agentrun-sdk[langchain]>=0.0.1
-uvicorn
-fastapi
+agentrun-sdk[langchain,server]>=0.0.1
