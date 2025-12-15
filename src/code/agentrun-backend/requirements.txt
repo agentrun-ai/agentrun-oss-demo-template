@@ -1,1 +1,1 @@
-agentrun-sdk[langchain,server]>=0.0.1
+agentrun-sdk[langchain,server]==0.0.7
