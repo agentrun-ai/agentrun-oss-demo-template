@@ -1,9 +1,38 @@
 agentrun_backend:
   default:
     languages:
-      - python3.12
+      - python3.10
     steps:
       - run: mkdir -p python
         path: ./code/agentrun-backend
-      - run: pip install -r requirements.txt -t ./python
+
+      - run: |
+          set -eu
+          pip --version
+
+          # 1) 先确保 zstandard 用 manylinux cp310 的 wheel（包含 backend_c*.so）
+          pip install -t ./python --only-binary=:all: "zstandard==0.25.0"
+
+          echo "== list ./python/zstandard =="
+          ls -lah ./python/zstandard/ || true
+
+          echo "== find backend_c*.so =="
+          find ./python -maxdepth 5 -name "*backend_c*.so" -o -name "*zstandard*.so" || true
+
+          # 2) 再装其它依赖
+          pip install -r requirements.txt -t ./python
+
+          # 3) 构建期强校验：必须能 import backend_c，并打印加载路径
+          PYTHONPATH=./python:$PYTHONPATH python3 -c "import sys, zstandard; print('zstandard file=', zstandard.__file__); print('sys.path head=', sys.path[:5]); import zstandard.backend_c; print('backend_c ok, ver=', zstandard.__version__)"
+        path: ./code/agentrun-backend
+
+      # 可选：再做一次整体 import 验证
+      - run: |
+          PYTHONPATH=./python:$PYTHONPATH python3 -c "import agentrun, oss2; print('agentrun ok'); print('oss2=', oss2.__version__)"
+          PYTHONPATH=./python:$PYTHONPATH python3 -c "import langchain_core; print('langchain_core ok')"
+        path: ./code/agentrun-backend
+
+      - run: |
+          echo "== top of ./python =="
+          ls -lah ./python | head -n 50
         path: ./code/agentrun-backend

@@ -1,105 +1,110 @@
 edition: 3.0.0
-name: agentrun-integration-template
-access: '{{ access }}'
+name: agentrun-oss-demo
+access: default
+
 vars:
   region: '{{ region }}'
   agentRuntimeName: '{{ agentRuntimeName }}'
   role: '{{ role }}'
+
+  # 模型相关
   agentRunModel: '{{ agentRunModel }}'
   modelName: '{{ modelName }}'
   codeInterpreterTemplate: '{{ codeInterpreterTemplate }}'
-template:
-  AGENTRUN-SERVER:
-    internetAccess: true
-resources:
-  agentrun_frontend:
-    component: fc3
-    props:
-      region: ${vars.region}
-      description:
-      timeout: 600
-      diskSize: 512
-      customRuntimeConfig:
-        port: 8000
-        command:
-          - python3
-          - server.py
-      runtime: custom.debian10
-      instanceConcurrency: 100
-      memorySize: 1024
-      cpu: 1
-      environmentVariables:
-        BACKEND_URL: ${resources.agentrun_backend.output.agent.endpoints.0.url}
-        region: ${vars.region}
-        PATH: >-
-          /var/fc/lang/python3.12/bin:/usr/local/bin/apache-maven/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ruby/bin:/opt/bin:/code:/code/bin
-      functionName: ${vars.agentRuntimeName}
-      code: ./code/agentrun-frontend
-      triggers:
-        - triggerConfig:
-            methods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-            authType: anonymous
-            disableURLInternet: false
-          triggerName: httpTrigger
-          description: ''
-          qualifier: LATEST
-          triggerType: http
-      customDomain:
-        protocol: "HTTP"
-        route:
-          path: "/*"
-          qualifier: "LATEST"
-        domainName: auto
-      extend:
-        name: AGENTRUN-SERVER
 
+  # OSS 相关（使用 RAM 角色访问，不需要 AK/SK）
+  OSS_BUCKET: '{{ ossBucketName }}'
+  OSS_BUCKET_PATH: '{{ ossBucketPath }}'
+  OSS_PREFIX: '{{ ossBucketPath }}'
+  OSS_MOUNT_DIR: '{{ ossMountDir }}'
+  OSS_READ_ONLY: '{{ ossReadOnly }}'
+
+resources:
   agentrun_backend:
     component: agentrun
     props:
       region: ${vars.region}
-
-      # ============= 新规范：agent 配置 =============
       agent:
-        # 基本信息
-        name:  ${vars.agentRuntimeName}
-        description: "My Agent Runtime"
-
-        # 代码配置（直接指定路径，支持目录或 zip 文件,或使用 OSS 代码包）
+        name: ${vars.agentRuntimeName}
+        description: "AgentRun OSS 后端"
+        port: 9000
         code:
           src: ./code/agentrun-backend
-          language: python3.12
+          language: python3.10
+          buildCommand: |
+            mkdir -p python
+            pip install -r requirements.txt -t ./python
           command:
             - python3
             - main.py
-
-        # 资源配置
         cpu: 1.0
         memory: 2048
-
-        # 端口和并发
-        port: 9000
         instanceConcurrency: 10
-
-        # 网络配置 - 仅公网访问
         internetAccess: true
-
-        # 环境变量
+        role: ${vars.role}
         environmentVariables:
           MODEL_SERVICE: ${vars.agentRunModel}
           MODEL_NAME: ${vars.modelName}
           CODE_INTERPRETER_TEMPLATE: ${vars.codeInterpreterTemplate}
           PYTHONPATH: /opt/python:/code:/code/python
-
-        # 日志配置
-#        logConfig: auto
-        role: ${vars.role}
-
-        # 端点配置
+          OSS_BUCKET: ${vars.OSS_BUCKET}
+          ALIBABA_CLOUD_REGION_ID: ${vars.region}
+          ALIBABA_CLOUD_ENDPOINT: agentrun.${vars.region}.aliyuncs.com
+        mountPoints:
+          - bucketName: ${vars.OSS_BUCKET}
+            bucketPath: ${vars.OSS_BUCKET_PATH}
+            mountDir: ${vars.OSS_MOUNT_DIR}
+            readOnly: ${vars.OSS_READ_ONLY}
         endpoints:
           - name: prod
             version: LATEST
             description: "生产环境端点"
+
+  agentrun_frontend:
+    component: fc3
+    props:
+      region: ${vars.region}
+      functionName: ${vars.agentRuntimeName}
+      description: "AgentRun OSS 前端"
+      timeout: 600
+      diskSize: 512
+
+      runtime: custom
+      customRuntimeConfig:
+        command:
+          - /bin/bash
+          - start.sh
+        port: 8000
+
+      instanceConcurrency: 100
+      memorySize: 1024
+      cpu: 1
+      role: ${vars.role}
+
+      # 代码目录（你已在这里的 python/ 下手动装好了 requests）
+      code: ./code/agentrun-frontend
+
+      environmentVariables:
+        PORT: "8000"
+        PYTHONPATH: /code/python:/opt/python:/code
+        BACKEND_URL: ${resources.agentrun_backend.output.agent.endpoints.0.url}
+        OSS_BUCKET: ${vars.OSS_BUCKET}
+        OSS_ENDPOINT: oss-${vars.region}.aliyuncs.com
+        OSS_PREFIX: ${vars.OSS_PREFIX}
+        SANDBOX_MOUNT_POINT: ${vars.OSS_MOUNT_DIR}
+
+      triggers:
+        - triggerName: httpTrigger
+          triggerType: http
+          qualifier: LATEST
+          triggerConfig:
+            methods: [GET, POST, PUT, DELETE]
+            authType: anonymous
+            disableURLInternet: false
+
+      customDomain:
+        protocol: HTTP
+        route:
+          path: "/*"
+          qualifier: LATEST
+        domainName: auto

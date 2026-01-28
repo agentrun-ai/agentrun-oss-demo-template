@@ -1,5 +1,4 @@
 #!/bin/bash
-
-# 启动服务
+set -e
+export PORT=${PORT:-8000}
 python3 server.py
-
